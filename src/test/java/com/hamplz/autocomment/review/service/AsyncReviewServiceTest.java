@@ -12,6 +12,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -36,11 +37,10 @@ public class AsyncReviewServiceTest {
     @Mock
     private ReviewMetrics reviewMetrics;
 
-    private AsyncReviewService asyncReviewService;
+    @Mock
+    private ReviewCheckpointService reviewCheckpointService;
 
-    public AsyncReviewServiceTest(ReviewMetrics reviewMetrics) {
-        this.reviewMetrics = reviewMetrics;
-    }
+    private AsyncReviewService asyncReviewService;
 
     @BeforeEach
     void setUp() {
@@ -48,7 +48,8 @@ public class AsyncReviewServiceTest {
             new PullRequestReviewService(
                 githubDiffService,
                 gptReviewService,
-                asyncResultDispatchService
+                asyncResultDispatchService,
+                reviewCheckpointService
             );
 
         asyncReviewService =
@@ -64,8 +65,14 @@ public class AsyncReviewServiceTest {
         // given
         PullRequestWebhook webhook = createWebhook();
 
-        when(githubDiffService.getPullRequestDiff(anyString()))
-            .thenReturn("test diff");
+        when(reviewCheckpointService.getLastReviewedSha(webhook))
+            .thenReturn(Optional.empty());
+
+        when(githubDiffService.getCompareDiff(
+            webhook.repoFullName(),
+            webhook.baseSha(),
+            webhook.headSha()
+        )).thenReturn("test diff");
 
         when(gptReviewService.generateReview("test diff"))
             .thenReturn("test review");
@@ -115,6 +122,9 @@ public class AsyncReviewServiceTest {
 
         verify(reviewMetrics, never())
             .recordFailed();
+
+        verify(reviewCheckpointService, never())
+            .saveLastReviewedSha(webhook);
     }
 
     private PullRequestWebhook createWebhook() {
@@ -125,6 +135,7 @@ public class AsyncReviewServiceTest {
             "https://github.com/test/test/pull/1.diff",
             "feature/test",
             "abc123",
+            "base123",
             "test/test",
             "ai-review:on"
         );

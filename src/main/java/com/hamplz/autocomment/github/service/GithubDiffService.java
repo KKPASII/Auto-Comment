@@ -34,4 +34,24 @@ public class GithubDiffService {
         log.info("PR diff 조회 완료");
         return diffContent;
     }
+
+    public String getCompareDiff(String repoFullName, String fromSha, String toSha) {
+        String[] repository = repoFullName.split("/", 2);
+
+        return retryExecutor.execute(
+            GITHUB_GET_PR_DIFF,
+            () -> restClient.get()
+                .uri(
+                    "https://api.github.com/repos/{owner}/{repo}"
+                    + "/compare/{from}...{to}",
+                    repository[0],
+                    repository[1],
+                    fromSha,
+                    toSha
+                )
+                .header("Accept", "application/vnd.github.diff")
+                .retrieve()
+                .body(String.class)
+        );
+    }
 }

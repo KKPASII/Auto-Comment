@@ -7,30 +7,44 @@ import com.hamplz.autocomment.review.dto.DispatchTaskResult;
 import com.hamplz.autocomment.webhook.dto.PullRequestWebhook;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
 
 @Service
-public class PullRequestReviewService {
+@Profile("!loadtest")
+public class PullRequestReviewService implements ReviewProcessor {
 
     private static final Logger log = LoggerFactory.getLogger(PullRequestReviewService.class);
 
     private final GithubDiffService githubDiffService;
     private final GptReviewService gptReviewService;
     private final AsyncResultDispatchService asyncResultDispatchService;
+    private final ReviewCheckpointService reviewCheckpointService;
 
-    public PullRequestReviewService(GithubDiffService githubDiffService, GptReviewService gptReviewService, AsyncResultDispatchService asyncResultDispatchService) {
+    public PullRequestReviewService(GithubDiffService githubDiffService, GptReviewService gptReviewService, AsyncResultDispatchService asyncResultDispatchService, ReviewCheckpointService reviewCheckpointService) {
         this.githubDiffService = githubDiffService;
         this.gptReviewService = gptReviewService;
         this.asyncResultDispatchService = asyncResultDispatchService;
+        this.reviewCheckpointService = reviewCheckpointService;
     }
 
+    @Override
     public DispatchResult review(PullRequestWebhook webhook) {
         log.info("리뷰 시작 - {} PR #{}", webhook.repoFullName(), webhook.prNumber());
 
-        String diffContent = githubDiffService.getPullRequestDiff(webhook.diffUrl());
+        String fromSha = reviewCheckpointService.getLastReviewedSha(webhook)
+            .orElse(webhook.baseSha());
+
+        String toSha = webhook.headSha();
+
+        String diffContent = githubDiffService.getCompareDiff(
+            webhook.repoFullName(),
+            fromSha,
+            toSha
+        );
 
         String reviewComment = gptReviewService.generateReview(diffContent);
 
@@ -66,6 +80,10 @@ public class PullRequestReviewService {
                 commentTask,
                 saveReviewTask
             );
+        }
+
+        if (dispatchResult.isFullySucceeded()) {
+            reviewCheckpointService.saveLastReviewedSha(webhook);
         }
 
         log.info(

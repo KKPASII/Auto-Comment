@@ -29,6 +29,7 @@ public class WebhookPayloadParser {
                 null,
                 null,
                 null,
+                null,
                 getChangedLabel(webhookPayload)
             );
         }
@@ -37,6 +38,7 @@ public class WebhookPayloadParser {
         String diffUrl = pr.path("diff_url").asText();
         String headRef = pr.path("head").path("ref").asText();
         String headSha = pr.path("head").path("sha").asText();
+        String baseSha = pr.path("base").path("sha").asText();
         String repoFullName = webhookPayload.path("repository").path("full_name").asText();
         String changedLabel = getChangedLabel(webhookPayload);
 
@@ -56,6 +58,7 @@ public class WebhookPayloadParser {
             diffUrl,
             headRef,
             headSha,
+            baseSha,
             repoFullName,
             changedLabel
         );

@@ -12,10 +12,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
@@ -31,6 +31,9 @@ public class PullRequestReviewServiceTest {
     @Mock
     private AsyncResultDispatchService asyncResultDispatchService;
 
+    @Mock
+    private ReviewCheckpointService reviewCheckpointService;
+
     private PullRequestReviewService pullRequestReviewService;
 
     @BeforeEach
@@ -39,7 +42,8 @@ public class PullRequestReviewServiceTest {
             new PullRequestReviewService(
                 githubDiffService,
                 gptReviewService,
-                asyncResultDispatchService
+                asyncResultDispatchService,
+                reviewCheckpointService
             );
     }
 
@@ -48,8 +52,14 @@ public class PullRequestReviewServiceTest {
         // given
         PullRequestWebhook webhook = createWebhook();
 
-        when(githubDiffService.getPullRequestDiff(anyString()))
-            .thenReturn("test diff");
+        when(reviewCheckpointService.getLastReviewedSha(webhook))
+            .thenReturn(Optional.empty());
+
+        when(githubDiffService.getCompareDiff(
+            webhook.repoFullName(),
+            webhook.baseSha(),
+            webhook.headSha()
+        )).thenReturn("test diff");
 
         when(gptReviewService.generateReview("test diff"))
             .thenReturn("test review");
@@ -109,6 +119,11 @@ public class PullRequestReviewServiceTest {
         assertTrue(
             result.isFullySucceeded()
         );
+
+        assertTrue(result.isFullySucceeded());
+
+        verify(reviewCheckpointService)
+            .saveLastReviewedSha(webhook);
     }
 
     @Test
@@ -116,8 +131,14 @@ public class PullRequestReviewServiceTest {
         // given
         PullRequestWebhook webhook = createWebhook();
 
-        when(githubDiffService.getPullRequestDiff(anyString()))
-            .thenReturn("test diff");
+        when(reviewCheckpointService.getLastReviewedSha(webhook))
+            .thenReturn(Optional.empty());
+
+        when(githubDiffService.getCompareDiff(
+            webhook.repoFullName(),
+            webhook.baseSha(),
+            webhook.headSha()
+        )).thenReturn("test diff");
 
         when(gptReviewService.generateReview("test diff"))
             .thenReturn("test review");
@@ -177,14 +198,25 @@ public class PullRequestReviewServiceTest {
         assertTrue(
             result.isFullySucceeded()
         );
+
+        assertTrue(result.isFullySucceeded());
+
+        verify(reviewCheckpointService)
+            .saveLastReviewedSha(webhook);
     }
 
     @Test
     void 리뷰파일이_retry까지_실패하면_최종결과도_실패한다() {
         PullRequestWebhook webhook = createWebhook();
 
-        when(githubDiffService.getPullRequestDiff(anyString()))
-            .thenReturn("test diff");
+        when(reviewCheckpointService.getLastReviewedSha(webhook))
+            .thenReturn(Optional.empty());
+
+        when(githubDiffService.getCompareDiff(
+            webhook.repoFullName(),
+            webhook.baseSha(),
+            webhook.headSha()
+        )).thenReturn("test diff");
 
         when(gptReviewService.generateReview("test diff"))
             .thenReturn("test review");
@@ -240,6 +272,112 @@ public class PullRequestReviewServiceTest {
         assertFalse(result.isFullySucceeded());
     }
 
+    @Test
+    void 첫_리뷰는_BaseSha부터_HeadSha까지_리뷰한다() {
+        // given
+        PullRequestWebhook webhook = createWebhook();
+
+        when(reviewCheckpointService.getLastReviewedSha(webhook))
+            .thenReturn(Optional.empty());
+
+        when(githubDiffService.getCompareDiff(
+            "test/test",
+            "base123",
+            "abc123"
+        )).thenReturn("test diff");
+
+        mockSuccessfulReview();
+
+        // when
+        DispatchResult result =
+            pullRequestReviewService.review(webhook);
+
+        // then
+        verify(githubDiffService).getCompareDiff(
+            "test/test",
+            "base123",
+            "abc123"
+        );
+
+        verify(githubDiffService, never())
+            .getPullRequestDiff(anyString());
+
+        verify(reviewCheckpointService)
+            .saveLastReviewedSha(webhook);
+
+        assertTrue(result.isFullySucceeded());
+    }
+
+    @Test
+    void 이전_리뷰_SHA가_존재하면_이후_변경사항만_리뷰한다() {
+        // given
+        PullRequestWebhook webhook = createWebhook();
+
+        String lastReviewedSha = "prev123";
+
+        when(reviewCheckpointService.getLastReviewedSha(webhook))
+            .thenReturn(Optional.of(lastReviewedSha));
+
+        when(githubDiffService.getCompareDiff(
+            "test/test",
+            lastReviewedSha,
+            "abc123"
+        )).thenReturn("test diff");
+
+        mockSuccessfulReview();
+
+        // when
+        DispatchResult result =
+            pullRequestReviewService.review(webhook);
+
+        // then
+        verify(githubDiffService).getCompareDiff(
+            "test/test",
+            lastReviewedSha,
+            "abc123"
+        );
+
+        verify(githubDiffService, never()).getCompareDiff(
+            "test/test",
+            "base123",
+            "abc123"
+        );
+
+        verify(reviewCheckpointService)
+            .saveLastReviewedSha(webhook);
+
+        assertTrue(result.isFullySucceeded());
+    }
+
+    @Test
+    void AI_리뷰_생성에_실패하면_Checkpoint를_갱신하지_않는다() {
+        // given
+        PullRequestWebhook webhook = createWebhook();
+
+        when(reviewCheckpointService.getLastReviewedSha(webhook))
+            .thenReturn(Optional.of("prev123"));
+
+        when(githubDiffService.getCompareDiff(
+            "test/test",
+            "prev123",
+            "abc123"
+        )).thenReturn("test diff");
+
+        when(gptReviewService.generateReview("test diff"))
+            .thenThrow(new RuntimeException("OpenAI API 호출 실패"));
+
+        // when & then
+        assertThrows(
+            RuntimeException.class,
+            () -> pullRequestReviewService.review(webhook)
+        );
+
+        verify(reviewCheckpointService, never())
+            .saveLastReviewedSha(webhook);
+
+        verifyNoInteractions(asyncResultDispatchService);
+    }
+
     private PullRequestWebhook createWebhook() {
         return new PullRequestWebhook(
             PullRequestAction.LABELED,
@@ -248,8 +386,36 @@ public class PullRequestReviewServiceTest {
             "https://github.com/test/test/pull/1.diff",
             "feature/test",
             "abc123",
+            "base123",
             "test/test",
             "ai-review:on"
+        );
+    }
+
+    private void mockSuccessfulReview() {
+        when(gptReviewService.generateReview("test diff"))
+            .thenReturn("test review");
+
+        when(asyncResultDispatchService.commentAsync(
+            anyString(),
+            anyInt(),
+            anyString()
+        )).thenReturn(
+            CompletableFuture.completedFuture(
+                DispatchTaskResult.success()
+            )
+        );
+
+        when(asyncResultDispatchService.saveReviewAsync(
+            anyString(),
+            anyInt(),
+            anyString(),
+            anyString(),
+            anyString()
+        )).thenReturn(
+            CompletableFuture.completedFuture(
+                DispatchTaskResult.success()
+            )
         );
     }
 }

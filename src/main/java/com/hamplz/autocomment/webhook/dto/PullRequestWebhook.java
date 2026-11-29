@@ -7,6 +7,7 @@ public record PullRequestWebhook(
     String diffUrl,
     String headRef,
     String headSha,
+    String baseSha,
     String repoFullName,
     String changedLabel
 ) {}

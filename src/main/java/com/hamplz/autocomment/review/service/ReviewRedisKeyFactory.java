@@ -10,6 +10,7 @@ public class ReviewRedisKeyFactory {
     private static final String UNKNOWN_VALUE = "unknown";
     private static final String DEDUP_KEY_PREFIX = "review:dedup:delivery";
     private static final String STATUS_KEY_PREFIX = "review:status";
+    private static final String CHECKPOINT_KEY_PREFIX = "review:last-reviewed-sha";
 
     public String deduplicationKey(String deliveryId) {
         return DEDUP_KEY_PREFIX + KEY_SEPARATOR + deliveryId;
@@ -17,6 +18,12 @@ public class ReviewRedisKeyFactory {
 
     public String statusKey(PullRequestWebhook webhook) {
         return buildKey(STATUS_KEY_PREFIX, webhook);
+    }
+
+    public String checkpointKey(PullRequestWebhook webhook) {
+        return CHECKPOINT_KEY_PREFIX
+            + KEY_SEPARATOR + webhook.repoFullName()
+            + KEY_SEPARATOR + webhook.prNumber();
     }
 
     private String buildKey(String prefix, PullRequestWebhook webhook) {
