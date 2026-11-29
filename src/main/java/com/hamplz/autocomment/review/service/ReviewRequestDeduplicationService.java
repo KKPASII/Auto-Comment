@@ -24,10 +24,10 @@ public class ReviewRequestDeduplicationService {
         this.reviewRedisKeyFactory = reviewRedisKeyFactory;
     }
 
-    public boolean tryStart(PullRequestWebhook webhook) {
+    public boolean tryStart(String deliveryId) {
         Boolean saved = redisTemplate.opsForValue()
             .setIfAbsent(
-                reviewRedisKeyFactory.deduplicationKey(webhook),
+                reviewRedisKeyFactory.deduplicationKey(deliveryId),
                 IN_PROGRESS_VALUE,
                 reviewDeduplicationProperties.ttl()
             );

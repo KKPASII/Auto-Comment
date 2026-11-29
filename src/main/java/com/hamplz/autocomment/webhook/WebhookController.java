@@ -20,6 +20,7 @@ public class WebhookController {
     private static final Logger log = LoggerFactory.getLogger(WebhookController.class);
     private static final String PULL_REQUEST_EVENT = "pull_request";
     private static final String RESPONSE_INVALID_SIGNATURE = "invalid signature";
+    private static final String RESPONSE_INVALID_DELIVERY = "invalid delivery";
     private static final String RESPONSE_INVALID_PAYLOAD = "invalid payload";
     private static final String RESPONSE_IGNORED = "ignored";
     private static final String RESPONSE_DUPLICATED = "duplicated";
@@ -58,7 +59,8 @@ public class WebhookController {
     public ResponseEntity<String> receive(
         @RequestBody byte[] payload,
         @RequestHeader(value = "X-Hub-Signature-256", required = false) String signatureHeader,
-        @RequestHeader(value = "X-GitHub-Event", required = false) String eventHeader
+        @RequestHeader(value = "X-GitHub-Event", required = false) String eventHeader,
+        @RequestHeader(value = "X-GitHub-Delivery", required = false) String deliveryId
     ) {
 
         log.info(LOG_WEBHOOK_RECEIVED);
@@ -66,6 +68,10 @@ public class WebhookController {
         if (!signatureVerifier.isValid(payload, signatureHeader)) {
             log.info(LOG_INVALID_SIGNATURE);
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(RESPONSE_INVALID_SIGNATURE);
+        }
+
+        if (deliveryId == null || deliveryId.isBlank()) {
+            return ResponseEntity.badRequest().body(RESPONSE_INVALID_DELIVERY);
         }
 
         if (eventHeader == null || eventHeader.isBlank()) {
@@ -99,8 +105,9 @@ public class WebhookController {
             parsedWebhook.prNumber()
         );
 
-        if (!reviewRequestDeduplicationService.tryStart(parsedWebhook)) {
+        if (!reviewRequestDeduplicationService.tryStart(deliveryId)) {
             log.info(LOG_DUPLICATED_REVIEW_REQUEST,
+                deliveryId,
                 parsedWebhook.repoFullName(),
                 parsedWebhook.prNumber()
             );

@@ -8,11 +8,11 @@ public class ReviewRedisKeyFactory {
 
     private static final String KEY_SEPARATOR = ":";
     private static final String UNKNOWN_VALUE = "unknown";
-    private static final String DEDUP_KEY_PREFIX = "review:dedup";
+    private static final String DEDUP_KEY_PREFIX = "review:dedup:delivery";
     private static final String STATUS_KEY_PREFIX = "review:status";
 
-    public String deduplicationKey(PullRequestWebhook webhook) {
-        return buildKey(DEDUP_KEY_PREFIX, webhook);
+    public String deduplicationKey(String deliveryId) {
+        return DEDUP_KEY_PREFIX + KEY_SEPARATOR + deliveryId;
     }
 
     public String statusKey(PullRequestWebhook webhook) {
