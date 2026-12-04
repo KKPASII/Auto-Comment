@@ -1,6 +1,7 @@
-package com.hamplz.autocomment.support;
+package com.hamplz.autocomment.support.retry;
 
 import com.hamplz.autocomment.config.RetryProperties;
+import com.hamplz.autocomment.support.metric.ExternalApiMetrics;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;

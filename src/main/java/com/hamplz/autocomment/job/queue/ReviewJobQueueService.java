@@ -1,7 +1,6 @@
-package com.hamplz.autocomment.review.service;
+package com.hamplz.autocomment.job.queue;
 
 import com.hamplz.autocomment.config.ReviewQueueProperties;
-import com.hamplz.autocomment.review.dto.QueuedReviewJob;
 import com.hamplz.autocomment.webhook.dto.PullRequestWebhook;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;

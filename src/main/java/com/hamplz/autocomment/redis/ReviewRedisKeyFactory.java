@@ -1,4 +1,4 @@
-package com.hamplz.autocomment.review.service;
+package com.hamplz.autocomment.redis;
 
 import com.hamplz.autocomment.webhook.dto.PullRequestWebhook;
 import org.springframework.stereotype.Component;

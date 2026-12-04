@@ -1,4 +1,4 @@
-package com.hamplz.autocomment.review.dto;
+package com.hamplz.autocomment.review.dispatch;
 
 public record DispatchResult(
     DispatchTaskResult commentResult,

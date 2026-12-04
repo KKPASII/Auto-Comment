@@ -1,6 +1,6 @@
 package com.hamplz.autocomment.config;
 
-import com.hamplz.autocomment.review.service.ReviewJobQueueService;
+import com.hamplz.autocomment.job.queue.ReviewJobQueueService;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.context.annotation.Configuration;

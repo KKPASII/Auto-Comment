@@ -1,13 +1,15 @@
-package com.hamplz.autocomment.review.service;
+package com.hamplz.autocomment.job.worker;
 
-import com.hamplz.autocomment.review.dto.DispatchResult;
+import com.hamplz.autocomment.review.dispatch.DispatchResult;
+import com.hamplz.autocomment.job.status.ReviewJobStatusService;
+import com.hamplz.autocomment.review.processor.ReviewProcessor;
 import com.hamplz.autocomment.webhook.dto.PullRequestWebhook;
 import io.micrometer.core.instrument.Timer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
-import com.hamplz.autocomment.review.ReviewMetrics;
+import com.hamplz.autocomment.support.metric.ReviewMetrics;
 
 @Service
 public class AsyncReviewService {
@@ -17,15 +19,17 @@ public class AsyncReviewService {
     private static final String LOG_REVIEW_SUCCEEDED = "Review job succeeded - {} PR #{}";
     private static final String LOG_REVIEW_FAILED = "Review job failed - {} PR #{}";
 
-    private final PullRequestReviewService pullRequestReviewService;
+    //private final PullRequestReviewService pullRequestReviewService;
+    private final ReviewProcessor reviewProcessor;
     private final ReviewJobStatusService reviewJobStatusService;
     private final ReviewMetrics reviewMetrics;
 
     public AsyncReviewService(
-        PullRequestReviewService pullRequestReviewService,
-        ReviewJobStatusService reviewJobStatusService, ReviewMetrics reviewMetrics
+        ReviewProcessor reviewProcessor,
+        ReviewJobStatusService reviewJobStatusService,
+        ReviewMetrics reviewMetrics
     ) {
-        this.pullRequestReviewService = pullRequestReviewService;
+        this.reviewProcessor = reviewProcessor;
         this.reviewJobStatusService = reviewJobStatusService;
         this.reviewMetrics = reviewMetrics;
     }
@@ -47,7 +51,7 @@ public class AsyncReviewService {
                 parsedWebhook.prNumber()
             );
 
-            DispatchResult dispatchResult = pullRequestReviewService.review(parsedWebhook);
+            DispatchResult dispatchResult = reviewProcessor.review(parsedWebhook);
 
             if (dispatchResult.isFullySucceeded()) {
                 reviewJobStatusService.markSuccess(parsedWebhook);

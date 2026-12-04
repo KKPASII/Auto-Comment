@@ -1,4 +1,4 @@
-package com.hamplz.autocomment.support;
+package com.hamplz.autocomment.support.retry;
 
 import java.util.Locale;
 

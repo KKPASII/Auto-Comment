@@ -1,5 +1,6 @@
-package com.hamplz.autocomment.support;
+package com.hamplz.autocomment.support.metric;
 
+import com.hamplz.autocomment.support.retry.ExternalApiOperation;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.stereotype.Component;

@@ -1,9 +1,8 @@
-package com.hamplz.autocomment.review.service;
+package com.hamplz.autocomment.review.dispatch;
 
 import com.hamplz.autocomment.github.dto.ReviewFileSaveResult;
 import com.hamplz.autocomment.github.service.GithubCommentService;
 import com.hamplz.autocomment.github.service.GithubFileService;
-import com.hamplz.autocomment.review.dto.DispatchTaskResult;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Async;

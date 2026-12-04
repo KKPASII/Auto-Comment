@@ -4,7 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.hamplz.autocomment.config.OpenAiProperties;
 import com.hamplz.autocomment.openai.dto.ChatRequest;
 import com.hamplz.autocomment.openai.dto.Message;
-import com.hamplz.autocomment.support.ExternalApiRetryExecutor;
+import com.hamplz.autocomment.support.retry.ExternalApiRetryExecutor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
@@ -14,7 +14,7 @@ import org.springframework.web.client.RestClient;
 
 import java.util.List;
 
-import static com.hamplz.autocomment.support.ExternalApiOperation.OPENAI_GENERATE_REVIEW;
+import static com.hamplz.autocomment.support.retry.ExternalApiOperation.OPENAI_GENERATE_REVIEW;
 
 @Service
 public class GptReviewService {

@@ -1,4 +1,4 @@
-package com.hamplz.autocomment.review.dto;
+package com.hamplz.autocomment.job.queue;
 
 import com.hamplz.autocomment.webhook.dto.PullRequestWebhook;
 

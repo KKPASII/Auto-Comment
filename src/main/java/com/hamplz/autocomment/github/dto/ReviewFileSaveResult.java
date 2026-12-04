@@ -1,6 +1,6 @@
 package com.hamplz.autocomment.github.dto;
 
-import com.hamplz.autocomment.review.dto.DispatchTaskResult;
+import com.hamplz.autocomment.review.dispatch.DispatchTaskResult;
 
 import static org.springframework.http.ResponseEntity.status;
 

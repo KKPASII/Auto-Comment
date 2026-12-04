@@ -1,7 +1,7 @@
-package com.hamplz.autocomment.review.service;
+package com.hamplz.autocomment.review;
 
+import com.hamplz.autocomment.redis.ReviewRedisKeyFactory;
 import com.hamplz.autocomment.webhook.dto.PullRequestWebhook;
-import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 

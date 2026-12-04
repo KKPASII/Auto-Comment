@@ -1,7 +1,7 @@
 package com.hamplz.autocomment.github.service;
 
 import com.hamplz.autocomment.config.GithubProperties;
-import com.hamplz.autocomment.support.ExternalApiRetryExecutor;
+import com.hamplz.autocomment.support.retry.ExternalApiRetryExecutor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
@@ -11,7 +11,7 @@ import org.springframework.web.client.RestClient;
 
 import java.util.Map;
 
-import static com.hamplz.autocomment.support.ExternalApiOperation.GITHUB_CREATE_COMMENT;
+import static com.hamplz.autocomment.support.retry.ExternalApiOperation.GITHUB_CREATE_COMMENT;
 
 @Service
 public class GithubCommentService {

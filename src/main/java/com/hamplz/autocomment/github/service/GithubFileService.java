@@ -5,8 +5,8 @@ import com.hamplz.autocomment.github.dto.GithubFileRequest;
 import com.hamplz.autocomment.github.dto.GithubRequestFactory;
 import com.hamplz.autocomment.github.dto.ReviewFileSaveResult;
 import com.hamplz.autocomment.review.ReviewFileFormatter;
-import com.hamplz.autocomment.review.dto.DispatchTaskResult;
-import com.hamplz.autocomment.support.ExternalApiRetryExecutor;
+import com.hamplz.autocomment.review.dispatch.DispatchTaskResult;
+import com.hamplz.autocomment.support.retry.ExternalApiRetryExecutor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
@@ -22,7 +22,7 @@ import java.util.Base64;
 import java.util.Map;
 import java.util.function.Supplier;
 
-import static com.hamplz.autocomment.support.ExternalApiOperation.*;
+import static com.hamplz.autocomment.support.retry.ExternalApiOperation.*;
 
 @Service
 public class GithubFileService {

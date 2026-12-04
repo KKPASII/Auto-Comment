@@ -1,12 +1,12 @@
 package com.hamplz.autocomment.github.service;
 
-import com.hamplz.autocomment.support.ExternalApiRetryExecutor;
+import com.hamplz.autocomment.support.retry.ExternalApiRetryExecutor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
-import static com.hamplz.autocomment.support.ExternalApiOperation.GITHUB_GET_PR_DIFF;
+import static com.hamplz.autocomment.support.retry.ExternalApiOperation.GITHUB_GET_PR_DIFF;
 
 @Service
 public class GithubDiffService {

@@ -1,9 +1,9 @@
 package com.hamplz.autocomment.webhook;
 
 import com.hamplz.autocomment.config.GithubProperties;
-import com.hamplz.autocomment.review.service.ReviewJobQueueService;
-import com.hamplz.autocomment.review.service.PullRequestReviewService;
-import com.hamplz.autocomment.review.service.ReviewRequestDeduplicationService;
+import com.hamplz.autocomment.job.queue.ReviewJobQueueService;
+import com.hamplz.autocomment.review.PullRequestReviewService;
+import com.hamplz.autocomment.job.deduplication.ReviewRequestDeduplicationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -179,7 +179,7 @@ class WebhookControllerTest {
                 .header(EVENT_HEADER, PULL_REQUEST_EVENT)
                 .content(payload))
             .andExpect(status().isBadRequest())
-            .andExpect(content().string("invalid delivery id"));
+            .andExpect(content().string("invalid delivery"));
 
         verifyNoInteractions(reviewJobQueueService);
         verifyNoInteractions(reviewRequestDeduplicationService);
@@ -401,6 +401,7 @@ class WebhookControllerTest {
         return mockMvc.perform(post("/webhook/github")
             .contentType(MediaType.APPLICATION_JSON)
             .header(EVENT_HEADER, PULL_REQUEST_EVENT)
+            .header(DELIVERY_HEADER, DELIVERY_ID)
             .content(payload));
     }
 
@@ -411,6 +412,7 @@ class WebhookControllerTest {
         return mockMvc.perform(post("/webhook/github")
             .contentType(MediaType.APPLICATION_JSON)
             .header("X-Hub-Signature-256", SIGNATURE_HEADER)
+            .header(DELIVERY_HEADER, DELIVERY_ID)
             .content(payload)
         );
     }

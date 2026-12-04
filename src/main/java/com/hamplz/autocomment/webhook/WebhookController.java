@@ -2,8 +2,8 @@ package com.hamplz.autocomment.webhook;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.hamplz.autocomment.review.service.ReviewJobQueueService;
-import com.hamplz.autocomment.review.service.ReviewRequestDeduplicationService;
+import com.hamplz.autocomment.job.queue.ReviewJobQueueService;
+import com.hamplz.autocomment.job.deduplication.ReviewRequestDeduplicationService;
 import com.hamplz.autocomment.webhook.dto.PullRequestWebhook;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

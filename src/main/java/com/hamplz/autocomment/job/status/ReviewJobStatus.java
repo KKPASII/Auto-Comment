@@ -1,4 +1,4 @@
-package com.hamplz.autocomment.review.dto;
+package com.hamplz.autocomment.job.status;
 
 public enum ReviewJobStatus {
     RUNNING,

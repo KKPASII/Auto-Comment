@@ -1,7 +1,10 @@
-package com.hamplz.autocomment.review.service;
+package com.hamplz.autocomment.job.worker;
 
 import com.hamplz.autocomment.config.ReviewQueueProperties;
-import com.hamplz.autocomment.review.dto.QueuedReviewJob;
+import com.hamplz.autocomment.job.queue.ReviewJobQueueService;
+import com.hamplz.autocomment.job.queue.QueuedReviewJob;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
 import jakarta.annotation.PostConstruct;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -17,13 +20,15 @@ public class ReviewJobWorker {
 
     private final ReviewJobQueueService reviewJobQueueService;
     private final AsyncReviewService asyncReviewService;
+    private final MeterRegistry meterRegistry;
 
     public ReviewJobWorker(
         ReviewJobQueueService reviewJobQueueService,
-        AsyncReviewService asyncReviewService
+        AsyncReviewService asyncReviewService, MeterRegistry meterRegistry
     ) {
         this.reviewJobQueueService = reviewJobQueueService;
         this.asyncReviewService = asyncReviewService;
+        this.meterRegistry = meterRegistry;
     }
 
     @PostConstruct
@@ -37,9 +42,15 @@ public class ReviewJobWorker {
     }
 
     private void process(QueuedReviewJob job) {
+        Timer.Sample sample = Timer.start(meterRegistry);
+
         try {
             asyncReviewService.review(job.webhook());
         } finally {
+            sample.stop(meterRegistry.timer("review.worker.job.duration"));
+
+            meterRegistry.counter("review.worker.jobs.completed").increment();
+
             reviewJobQueueService.complete(job);
         }
     }

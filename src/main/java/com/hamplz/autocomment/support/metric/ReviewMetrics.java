@@ -1,4 +1,4 @@
-package com.hamplz.autocomment.review;
+package com.hamplz.autocomment.support.metric;
 
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;

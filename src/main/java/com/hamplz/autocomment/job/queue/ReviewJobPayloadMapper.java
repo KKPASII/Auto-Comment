@@ -1,4 +1,4 @@
-package com.hamplz.autocomment.review.service;
+package com.hamplz.autocomment.job.queue;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
