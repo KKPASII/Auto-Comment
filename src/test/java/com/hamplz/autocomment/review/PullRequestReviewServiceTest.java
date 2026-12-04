@@ -1,9 +1,10 @@
-package com.hamplz.autocomment.review.service;
+package com.hamplz.autocomment.review;
 
 import com.hamplz.autocomment.github.service.GithubDiffService;
 import com.hamplz.autocomment.openai.GptReviewService;
-import com.hamplz.autocomment.review.dto.DispatchResult;
-import com.hamplz.autocomment.review.dto.DispatchTaskResult;
+import com.hamplz.autocomment.review.dispatch.AsyncResultDispatchService;
+import com.hamplz.autocomment.review.dispatch.DispatchResult;
+import com.hamplz.autocomment.review.dispatch.DispatchTaskResult;
 import com.hamplz.autocomment.webhook.dto.PullRequestAction;
 import com.hamplz.autocomment.webhook.dto.PullRequestWebhook;
 import org.junit.jupiter.api.BeforeEach;
