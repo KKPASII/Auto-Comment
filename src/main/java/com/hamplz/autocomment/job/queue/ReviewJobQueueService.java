@@ -78,12 +78,29 @@ public class ReviewJobQueueService {
         }
     }
 
+    public void moveToDeadLetterQueue() {
+        String payload = redisTemplate.opsForList().move(
+            processingQueueKey(),
+            RedisListCommands.Direction.LEFT,
+            deadLetterKey(),
+            RedisListCommands.Direction.LEFT
+        );
+
+        if (payload == null) {
+            throw new IllegalStateException("No processing job to move");
+        }
+    }
+
     private String queueKey() {
         return reviewQueueProperties.key();
     }
 
     private String processingQueueKey() {
         return reviewQueueProperties.processingKey();
+    }
+
+    private String deadLetterKey() {
+        return reviewQueueProperties.deadLetterKey();
     }
 
     public long waitingQueueSize() {
@@ -93,6 +110,11 @@ public class ReviewJobQueueService {
 
     public long processingQueueSize() {
         Long size = redisTemplate.opsForList().size(processingQueueKey());
+        return size == null ? 0 : size;
+    }
+
+    public long deadLetterQueueSize() {
+        Long size = redisTemplate.opsForList().size(deadLetterKey());
         return size == null ? 0 : size;
     }
 }

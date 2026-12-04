@@ -24,6 +24,7 @@ review:
   queue:
     key: review:queue
     processing-key: review:queue:processing
+    dead-letter-key: review:queue:dead-letter
     poll-delay: 1000
     worker-enabled: true
 

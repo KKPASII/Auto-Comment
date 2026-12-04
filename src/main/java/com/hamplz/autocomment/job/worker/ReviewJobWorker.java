@@ -3,6 +3,7 @@ package com.hamplz.autocomment.job.worker;
 import com.hamplz.autocomment.config.ReviewQueueProperties;
 import com.hamplz.autocomment.job.queue.ReviewJobQueueService;
 import com.hamplz.autocomment.job.queue.QueuedReviewJob;
+import com.hamplz.autocomment.job.status.ReviewJobStatus;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 import jakarta.annotation.PostConstruct;
@@ -54,13 +55,23 @@ public class ReviewJobWorker {
         Timer.Sample sample = Timer.start(meterRegistry);
 
         try {
-            asyncReviewService.review(job.webhook());
-        } finally {
-            sample.stop(meterRegistry.timer("review.worker.job.duration"));
+            ReviewJobStatus status = asyncReviewService.review(job.webhook());
+
+            if (status == ReviewJobStatus.SUCCESS) {
+                reviewJobQueueService.complete(job);
+            }
+            else {
+                reviewJobQueueService.moveToDeadLetterQueue();
+            }
 
             meterRegistry.counter("review.worker.jobs.completed").increment();
 
-            reviewJobQueueService.complete(job);
+        } catch (RuntimeException e) {
+            ready = false;
+            throw e;
+        }
+        finally {
+            sample.stop(meterRegistry.timer("review.worker.job.duration"));
         }
     }
 }

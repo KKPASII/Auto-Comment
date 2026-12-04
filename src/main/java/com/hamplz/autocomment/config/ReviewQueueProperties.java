@@ -5,7 +5,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties(prefix = "review.queue")
 public record ReviewQueueProperties(
     String key,
-    String processingKey
+    String processingKey,
+    String deadLetterKey
 ) {
     public static final String PREFIX = "review.queue";
     public static final String WORKER_ENABLED_PROPERTY = PREFIX + ".worker-enabled";
@@ -16,10 +17,12 @@ public record ReviewQueueProperties(
 
     private static final String DEFAULT_KEY = "review:queue";
     private static final String DEFAULT_PROCESSING_KEY = "review:queue:processing";
+    private static final String DEFAULT_DEAD_LETTER_KEY = "review:queue:dead-letter";
 
     public ReviewQueueProperties {
         key = isBlank(key) ? DEFAULT_KEY : key;
         processingKey = isBlank(processingKey) ? DEFAULT_PROCESSING_KEY : processingKey;
+        deadLetterKey = isBlank(deadLetterKey) ? DEFAULT_DEAD_LETTER_KEY : deadLetterKey;
     }
 
     private static boolean isBlank(String value) {

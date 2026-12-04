@@ -1,5 +1,6 @@
 package com.hamplz.autocomment.job.worker;
 
+import com.hamplz.autocomment.job.status.ReviewJobStatus;
 import com.hamplz.autocomment.review.dispatch.DispatchResult;
 import com.hamplz.autocomment.job.status.ReviewJobStatusService;
 import com.hamplz.autocomment.review.processor.ReviewProcessor;
@@ -39,7 +40,7 @@ public class AsyncReviewService {
         review(parsedWebhook);
     }
 
-    public void review(PullRequestWebhook parsedWebhook) {
+    public ReviewJobStatus review(PullRequestWebhook parsedWebhook) {
         Timer.Sample sample = reviewMetrics.startTimer();
 
         try {
@@ -64,7 +65,7 @@ public class AsyncReviewService {
                     parsedWebhook.prNumber()
                 );
 
-                return;
+                return ReviewJobStatus.SUCCESS;
             }
 
             reviewJobStatusService.markPartialFailed(
@@ -81,6 +82,8 @@ public class AsyncReviewService {
                 dispatchResult.summary()
             );
 
+            return ReviewJobStatus.PARTIAL_FAILED;
+
         } catch (Exception e) {
             reviewMetrics.recordFailed();
 
@@ -92,6 +95,9 @@ public class AsyncReviewService {
                 parsedWebhook.prNumber(),
                 e
             );
+
+            return ReviewJobStatus.FAILED;
+
         } finally {
             reviewMetrics.stopTimer(sample);
         }
