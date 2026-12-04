@@ -1,0 +1,8 @@
+review:
+  queue:
+    worker-enabled: true
+    poll-delay: 1
+
+logging:
+  level:
+    com.hamplz.autocomment: WARN
