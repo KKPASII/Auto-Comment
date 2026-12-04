@@ -2,6 +2,7 @@ package com.hamplz.autocomment.job.queue;
 
 import com.hamplz.autocomment.config.ReviewQueueProperties;
 import com.hamplz.autocomment.webhook.dto.PullRequestWebhook;
+import org.springframework.data.redis.connection.RedisListCommands;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
@@ -27,28 +28,53 @@ public class ReviewJobQueueService {
     }
 
     public void enqueue(PullRequestWebhook webhook) {
-        redisTemplate.opsForList().leftPush(queueKey(), reviewJobPayloadMapper.serialize(webhook));
+        String key = queueKey();
+        String payload = reviewJobPayloadMapper.serialize(webhook);
+
+        redisTemplate.opsForList().leftPush(key, payload);
     }
 
     public Optional<QueuedReviewJob> claimNext() {
-        String payload = redisTemplate.opsForList()
-            .rightPopAndLeftPush(queueKey(), processingQueueKey());
+
+        String payload = redisTemplate.opsForList().move(
+            queueKey(),
+            RedisListCommands.Direction.RIGHT,
+            processingQueueKey(),
+            RedisListCommands.Direction.LEFT
+        );
 
         if (payload == null) {
             return Optional.empty();
         }
 
-        return Optional.of(new QueuedReviewJob(reviewJobPayloadMapper.deserialize(payload), payload));
+        PullRequestWebhook webhook = reviewJobPayloadMapper.deserialize(payload);
+
+        QueuedReviewJob job = new QueuedReviewJob(webhook, payload);
+
+        return Optional.of(job);
     }
 
     public void complete(QueuedReviewJob job) {
-        redisTemplate.opsForList().remove(processingQueueKey(), REMOVE_ONE_MATCHING_JOB, job.rawPayload());
+        redisTemplate.opsForList()
+            .remove(
+                processingQueueKey(),
+                REMOVE_ONE_MATCHING_JOB,
+                job.rawPayload());
     }
 
     public void restoreProcessingJobs() {
-        String payload;
-        while ((payload = redisTemplate.opsForList().rightPop(processingQueueKey())) != null) {
-            redisTemplate.opsForList().leftPush(queueKey(), payload);
+
+        while (true) {
+            String payload = redisTemplate.opsForList().move(
+                processingQueueKey(),
+                RedisListCommands.Direction.LEFT,
+                queueKey(),
+                RedisListCommands.Direction.RIGHT
+            );
+
+            if (payload == null) {
+                break;
+            }
         }
     }
 
