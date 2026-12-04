@@ -7,6 +7,8 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 import jakarta.annotation.PostConstruct;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -22,6 +24,8 @@ public class ReviewJobWorker {
     private final AsyncReviewService asyncReviewService;
     private final MeterRegistry meterRegistry;
 
+    private volatile boolean ready = false;
+
     public ReviewJobWorker(
         ReviewJobQueueService reviewJobQueueService,
         AsyncReviewService asyncReviewService, MeterRegistry meterRegistry
@@ -31,13 +35,18 @@ public class ReviewJobWorker {
         this.meterRegistry = meterRegistry;
     }
 
-    @PostConstruct
+    @EventListener(ApplicationReadyEvent.class)
     public void restoreProcessingJobs() {
         reviewJobQueueService.restoreProcessingJobs();
+        ready = true;
     }
 
     @Scheduled(fixedDelayString = ReviewQueueProperties.POLL_DELAY_PLACEHOLDER)
     public void poll() {
+
+        if (!ready) {
+            return;
+        }
         reviewJobQueueService.claimNext().ifPresent(this::process);
     }
 
