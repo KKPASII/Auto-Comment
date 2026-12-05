@@ -10,9 +10,13 @@ import com.hamplz.autocomment.support.metric.ReviewMetrics;
 import com.hamplz.autocomment.review.dispatch.DispatchTaskResult;
 import com.hamplz.autocomment.webhook.dto.PullRequestAction;
 import com.hamplz.autocomment.webhook.dto.PullRequestWebhook;
+import com.hamplz.autocomment.job.queue.ReviewJob;
+import com.hamplz.autocomment.job.status.ReviewJobStatus;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -69,6 +73,11 @@ public class AsyncReviewServiceTest {
         // given
         PullRequestWebhook webhook = createWebhook();
 
+        ReviewJob job = ReviewJob.create(
+            "test-delivery-id",
+            webhook
+        );
+
         when(reviewCheckpointService.getLastReviewedSha(webhook))
             .thenReturn(Optional.empty());
 
@@ -106,15 +115,20 @@ public class AsyncReviewServiceTest {
         );
 
         // when
-        asyncReviewService.review(webhook);
+        ReviewJobStatus status = asyncReviewService.review(job);
 
         // then
-        verify(reviewJobStatusService, never())
-            .markSuccess(webhook);
+        assertEquals(ReviewJobStatus.PARTIAL_FAILED, status);
 
         verify(reviewJobStatusService)
-            .markPartialFailed(
-                eq(webhook),
+            .markJobRunning(job);
+
+        verify(reviewJobStatusService, never())
+            .markJobSuccess(job);
+
+        verify(reviewJobStatusService)
+            .markJobPartialFailed(
+                eq(job),
                 contains("saveReview=failed")
             );
 

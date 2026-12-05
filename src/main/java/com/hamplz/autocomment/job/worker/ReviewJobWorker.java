@@ -1,12 +1,11 @@
 package com.hamplz.autocomment.job.worker;
 
 import com.hamplz.autocomment.config.ReviewQueueProperties;
-import com.hamplz.autocomment.job.queue.ReviewJobQueueService;
 import com.hamplz.autocomment.job.queue.QueuedReviewJob;
+import com.hamplz.autocomment.job.queue.ReviewJobQueueService;
 import com.hamplz.autocomment.job.status.ReviewJobStatus;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
-import jakarta.annotation.PostConstruct;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
@@ -48,14 +47,20 @@ public class ReviewJobWorker {
         if (!ready) {
             return;
         }
-        reviewJobQueueService.claimNext().ifPresent(this::process);
+
+        try {
+            reviewJobQueueService.claimNext().ifPresent(this::process);
+        } catch (RuntimeException e) {
+            ready = false;
+            throw e;
+        }
     }
 
     private void process(QueuedReviewJob job) {
         Timer.Sample sample = Timer.start(meterRegistry);
 
         try {
-            ReviewJobStatus status = asyncReviewService.review(job.webhook());
+            ReviewJobStatus status = asyncReviewService.review(job.job());
 
             if (status == ReviewJobStatus.SUCCESS) {
                 reviewJobQueueService.complete(job);
@@ -66,11 +71,7 @@ public class ReviewJobWorker {
 
             meterRegistry.counter("review.worker.jobs.completed").increment();
 
-        } catch (RuntimeException e) {
-            ready = false;
-            throw e;
-        }
-        finally {
+        } finally {
             sample.stop(meterRegistry.timer("review.worker.job.duration"));
         }
     }

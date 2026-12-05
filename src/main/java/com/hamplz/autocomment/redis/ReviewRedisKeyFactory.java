@@ -20,6 +20,10 @@ public class ReviewRedisKeyFactory {
         return buildKey(STATUS_KEY_PREFIX, webhook);
     }
 
+    public String jobStatusKey(String jobId) {
+        return STATUS_KEY_PREFIX + KEY_SEPARATOR + jobId;
+    }
+
     public String checkpointKey(PullRequestWebhook webhook) {
         return CHECKPOINT_KEY_PREFIX
             + KEY_SEPARATOR + webhook.repoFullName()
