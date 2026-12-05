@@ -9,6 +9,7 @@ import com.hamplz.autocomment.review.dispatch.DispatchResult;
 import com.hamplz.autocomment.review.dispatch.DispatchTaskResult;
 import com.hamplz.autocomment.review.processor.ReviewProcessor;
 import com.hamplz.autocomment.webhook.dto.PullRequestWebhook;
+import io.netty.util.concurrent.CompleteFuture;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Profile;
@@ -53,20 +54,48 @@ public class PullRequestReviewService implements ReviewProcessor {
             .orElseGet(() -> generateAndSaveReview(job));
 
         Supplier<CompletableFuture<DispatchTaskResult>> commentTask =
-            () -> asyncResultDispatchService.commentAsync(
-                webhook.repoFullName(),
-                webhook.prNumber(),
-                reviewComment
-            );
+            () -> {
+                if (reviewJobProgressService.isCommentSuccess(job.jobId())) {
+                    return CompletableFuture.completedFuture(
+                        DispatchTaskResult.success()
+                    );
+                }
+
+                return asyncResultDispatchService.commentAsync(
+                    webhook.repoFullName(),
+                    webhook.prNumber(),
+                    reviewComment
+                ).thenApply(result -> {
+                    if (result.succeeded()) {
+                        reviewJobProgressService.markCommentSucceeded(job.jobId());
+                    }
+                    return result;
+                });
+            };
 
         Supplier<CompletableFuture<DispatchTaskResult>> saveReviewTask =
-            () -> asyncResultDispatchService.saveReviewAsync(
+            () -> {
+            if (reviewJobProgressService.isSaveReviewStatus(job.jobId())) {
+                return CompletableFuture.completedFuture(
+                    DispatchTaskResult.success()
+                );
+            }
+
+            return asyncResultDispatchService.saveReviewAsync(
                 webhook.repoFullName(),
                 webhook.prNumber(),
                 webhook.title(),
                 webhook.action().getAction(),
                 reviewComment
-            );
+            ).thenApply(result -> {
+                if (result.succeeded()) {
+                    reviewJobProgressService.markSaveReviewSucceeded(job.jobId());
+                }
+
+                return result;
+            });
+
+            };
 
         DispatchResult dispatchResult =
             dispatchInParallel(commentTask, saveReviewTask);
