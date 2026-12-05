@@ -1,6 +1,8 @@
 package com.hamplz.autocomment.review;
 
 import com.hamplz.autocomment.github.service.GithubDiffService;
+import com.hamplz.autocomment.job.progress.ReviewJobProgressService;
+import com.hamplz.autocomment.job.queue.ReviewJob;
 import com.hamplz.autocomment.openai.GptReviewService;
 import com.hamplz.autocomment.review.dispatch.AsyncResultDispatchService;
 import com.hamplz.autocomment.review.dispatch.DispatchResult;
@@ -35,6 +37,9 @@ public class PullRequestReviewServiceTest {
     @Mock
     private ReviewCheckpointService reviewCheckpointService;
 
+    @Mock
+    private ReviewJobProgressService reviewJobProgressService;
+
     private PullRequestReviewService pullRequestReviewService;
 
     @BeforeEach
@@ -44,7 +49,8 @@ public class PullRequestReviewServiceTest {
                 githubDiffService,
                 gptReviewService,
                 asyncResultDispatchService,
-                reviewCheckpointService
+                reviewCheckpointService,
+                reviewJobProgressService
             );
     }
 
@@ -52,6 +58,14 @@ public class PullRequestReviewServiceTest {
     void 리뷰파일만_실패하면_comment는_retry하지_않고_리뷰파일만_retry한다() {
         // given
         PullRequestWebhook webhook = createWebhook();
+
+        ReviewJob job = ReviewJob.create(
+            "test-delivery-id",
+            webhook
+        );
+
+        when(reviewJobProgressService.getReviewContent(job.jobId()))
+            .thenReturn(Optional.empty());
 
         when(reviewCheckpointService.getLastReviewedSha(webhook))
             .thenReturn(Optional.empty());
@@ -94,7 +108,7 @@ public class PullRequestReviewServiceTest {
 
         // when
         DispatchResult result =
-            pullRequestReviewService.review(webhook);
+            pullRequestReviewService.review(job);
 
         // then
         verify(
@@ -131,6 +145,14 @@ public class PullRequestReviewServiceTest {
     void comment만_실패하면_리뷰파일은_retry하지_않고_comment만_retry한다() {
         // given
         PullRequestWebhook webhook = createWebhook();
+
+        ReviewJob job = ReviewJob.create(
+            "test-delivery-id",
+            webhook
+        );
+
+        when(reviewJobProgressService.getReviewContent(job.jobId()))
+            .thenReturn(Optional.empty());
 
         when(reviewCheckpointService.getLastReviewedSha(webhook))
             .thenReturn(Optional.empty());
@@ -173,7 +195,7 @@ public class PullRequestReviewServiceTest {
 
         // when
         DispatchResult result =
-            pullRequestReviewService.review(webhook);
+            pullRequestReviewService.review(job);
 
         // then
         verify(
@@ -209,6 +231,14 @@ public class PullRequestReviewServiceTest {
     @Test
     void 리뷰파일이_retry까지_실패하면_최종결과도_실패한다() {
         PullRequestWebhook webhook = createWebhook();
+
+        ReviewJob job = ReviewJob.create(
+            "test-delivery-id",
+            webhook
+        );
+
+        when(reviewJobProgressService.getReviewContent(job.jobId()))
+            .thenReturn(Optional.empty());
 
         when(reviewCheckpointService.getLastReviewedSha(webhook))
             .thenReturn(Optional.empty());
@@ -252,7 +282,7 @@ public class PullRequestReviewServiceTest {
         );
 
         DispatchResult result =
-            pullRequestReviewService.review(webhook);
+            pullRequestReviewService.review(job);
 
         verify(asyncResultDispatchService, times(1))
             .commentAsync(
@@ -278,6 +308,14 @@ public class PullRequestReviewServiceTest {
         // given
         PullRequestWebhook webhook = createWebhook();
 
+        ReviewJob job = ReviewJob.create(
+            "test-delivery-id",
+            webhook
+        );
+
+        when(reviewJobProgressService.getReviewContent(job.jobId()))
+            .thenReturn(Optional.empty());
+
         when(reviewCheckpointService.getLastReviewedSha(webhook))
             .thenReturn(Optional.empty());
 
@@ -291,7 +329,7 @@ public class PullRequestReviewServiceTest {
 
         // when
         DispatchResult result =
-            pullRequestReviewService.review(webhook);
+            pullRequestReviewService.review(job);
 
         // then
         verify(githubDiffService).getCompareDiff(
@@ -314,6 +352,14 @@ public class PullRequestReviewServiceTest {
         // given
         PullRequestWebhook webhook = createWebhook();
 
+        ReviewJob job = ReviewJob.create(
+            "test-delivery-id",
+            webhook
+        );
+
+        when(reviewJobProgressService.getReviewContent(job.jobId()))
+            .thenReturn(Optional.empty());
+
         String lastReviewedSha = "prev123";
 
         when(reviewCheckpointService.getLastReviewedSha(webhook))
@@ -329,7 +375,7 @@ public class PullRequestReviewServiceTest {
 
         // when
         DispatchResult result =
-            pullRequestReviewService.review(webhook);
+            pullRequestReviewService.review(job);
 
         // then
         verify(githubDiffService).getCompareDiff(
@@ -355,6 +401,14 @@ public class PullRequestReviewServiceTest {
         // given
         PullRequestWebhook webhook = createWebhook();
 
+        ReviewJob job = ReviewJob.create(
+            "test-delivery-id",
+            webhook
+        );
+
+        when(reviewJobProgressService.getReviewContent(job.jobId()))
+            .thenReturn(Optional.empty());
+
         when(reviewCheckpointService.getLastReviewedSha(webhook))
             .thenReturn(Optional.of("prev123"));
 
@@ -370,13 +424,71 @@ public class PullRequestReviewServiceTest {
         // when & then
         assertThrows(
             RuntimeException.class,
-            () -> pullRequestReviewService.review(webhook)
+            () -> pullRequestReviewService.review(job)
         );
 
         verify(reviewCheckpointService, never())
             .saveLastReviewedSha(webhook);
 
         verifyNoInteractions(asyncResultDispatchService);
+    }
+
+    @Test
+    void 저장된_AI_리뷰가_있으면_외부_API를_다시_호출하지_않는다() {
+
+        // given
+        PullRequestWebhook webhook = createWebhook();
+
+        ReviewJob job = ReviewJob.create(
+            "test-delivery-id",
+            webhook
+        );
+
+        when(reviewJobProgressService.getReviewContent(job.jobId()))
+            .thenReturn(Optional.of("saved review"));
+
+        when(asyncResultDispatchService.commentAsync(
+            webhook.repoFullName(),
+            webhook.prNumber(),
+            "saved review"
+        )).thenReturn(
+            CompletableFuture.completedFuture(
+                DispatchTaskResult.success()
+            )
+        );
+
+        when(asyncResultDispatchService.saveReviewAsync(
+            webhook.repoFullName(),
+            webhook.prNumber(),
+            webhook.title(),
+            webhook.action().getAction(),
+            "saved review"
+        )).thenReturn(
+            CompletableFuture.completedFuture(
+                DispatchTaskResult.success()
+            )
+        );
+
+        // when
+        DispatchResult result =
+            pullRequestReviewService.review(job);
+
+        // then
+        assertTrue(result.isFullySucceeded());
+
+        verifyNoInteractions(githubDiffService);
+        verifyNoInteractions(gptReviewService);
+
+        verify(reviewJobProgressService, never())
+            .saveReviewContent(
+                anyString(),
+                anyString(),
+                anyString(),
+                anyString()
+            );
+
+        verify(reviewCheckpointService)
+            .saveLastReviewedSha(webhook);
     }
 
     private PullRequestWebhook createWebhook() {

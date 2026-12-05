@@ -1,6 +1,7 @@
 package com.hamplz.autocomment.job.worker;
 
 import com.hamplz.autocomment.github.service.GithubDiffService;
+import com.hamplz.autocomment.job.progress.ReviewJobProgressService;
 import com.hamplz.autocomment.job.status.ReviewJobStatusService;
 import com.hamplz.autocomment.openai.GptReviewService;
 import com.hamplz.autocomment.review.PullRequestReviewService;
@@ -48,6 +49,9 @@ public class AsyncReviewServiceTest {
     @Mock
     private ReviewCheckpointService reviewCheckpointService;
 
+    @Mock
+    private ReviewJobProgressService reviewJobProgressService;
+
     private AsyncReviewService asyncReviewService;
 
     @BeforeEach
@@ -57,7 +61,8 @@ public class AsyncReviewServiceTest {
                 githubDiffService,
                 gptReviewService,
                 asyncResultDispatchService,
-                reviewCheckpointService
+                reviewCheckpointService,
+                reviewJobProgressService
             );
 
         asyncReviewService =
@@ -77,6 +82,9 @@ public class AsyncReviewServiceTest {
             "test-delivery-id",
             webhook
         );
+
+        when(reviewJobProgressService.getReviewContent(job.jobId()))
+            .thenReturn(Optional.empty());
 
         when(reviewCheckpointService.getLastReviewedSha(webhook))
             .thenReturn(Optional.empty());
@@ -143,6 +151,14 @@ public class AsyncReviewServiceTest {
 
         verify(reviewCheckpointService, never())
             .saveLastReviewedSha(webhook);
+
+        verify(reviewJobProgressService)
+            .saveReviewContent(
+                job.jobId(),
+                webhook.baseSha(),
+                webhook.headSha(),
+                "test review"
+            );
     }
 
     private PullRequestWebhook createWebhook() {

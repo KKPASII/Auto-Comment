@@ -117,7 +117,7 @@ public class AsyncReviewService {
         try {
             reviewJobStatusService.markJobRunning(job);
 
-            DispatchResult dispatchResult = reviewProcessor.review(parsedWebhook);
+            DispatchResult dispatchResult = reviewProcessor.review(job);
 
             if (dispatchResult.isFullySucceeded()) {
                 reviewJobStatusService.markJobSuccess(job);

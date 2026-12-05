@@ -1,6 +1,8 @@
 package com.hamplz.autocomment.review;
 
 import com.hamplz.autocomment.github.service.GithubDiffService;
+import com.hamplz.autocomment.job.progress.ReviewJobProgressService;
+import com.hamplz.autocomment.job.queue.ReviewJob;
 import com.hamplz.autocomment.openai.GptReviewService;
 import com.hamplz.autocomment.review.dispatch.AsyncResultDispatchService;
 import com.hamplz.autocomment.review.dispatch.DispatchResult;
@@ -25,30 +27,30 @@ public class PullRequestReviewService implements ReviewProcessor {
     private final GptReviewService gptReviewService;
     private final AsyncResultDispatchService asyncResultDispatchService;
     private final ReviewCheckpointService reviewCheckpointService;
+    private final ReviewJobProgressService reviewJobProgressService;
 
-    public PullRequestReviewService(GithubDiffService githubDiffService, GptReviewService gptReviewService, AsyncResultDispatchService asyncResultDispatchService, ReviewCheckpointService reviewCheckpointService) {
+    public PullRequestReviewService(GithubDiffService githubDiffService, GptReviewService gptReviewService, AsyncResultDispatchService asyncResultDispatchService, ReviewCheckpointService reviewCheckpointService, ReviewJobProgressService reviewJobProgressService) {
         this.githubDiffService = githubDiffService;
         this.gptReviewService = gptReviewService;
         this.asyncResultDispatchService = asyncResultDispatchService;
         this.reviewCheckpointService = reviewCheckpointService;
+        this.reviewJobProgressService = reviewJobProgressService;
     }
 
     @Override
-    public DispatchResult review(PullRequestWebhook webhook) {
-        log.info("리뷰 시작 - {} PR #{}", webhook.repoFullName(), webhook.prNumber());
+    public DispatchResult review(ReviewJob job) {
 
-        String fromSha = reviewCheckpointService.getLastReviewedSha(webhook)
-            .orElse(webhook.baseSha());
+        PullRequestWebhook webhook = job.webhook();
 
-        String toSha = webhook.headSha();
-
-        String diffContent = githubDiffService.getCompareDiff(
+        log.info(
+            "리뷰 시작 - {} PR #{}",
             webhook.repoFullName(),
-            fromSha,
-            toSha
+            webhook.prNumber()
         );
 
-        String reviewComment = gptReviewService.generateReview(diffContent);
+        String reviewComment = reviewJobProgressService
+            .getReviewContent(job.jobId())
+            .orElseGet(() -> generateAndSaveReview(job));
 
         Supplier<CompletableFuture<DispatchTaskResult>> commentTask =
             () -> asyncResultDispatchService.commentAsync(
@@ -135,5 +137,33 @@ public class PullRequestReviewService implements ReviewProcessor {
             commentRetryTask,
             saveReviewRetryTask
         );
+    }
+
+    private String generateAndSaveReview(ReviewJob job) {
+
+        PullRequestWebhook webhook = job.webhook();
+
+        String fromSha = reviewCheckpointService
+            .getLastReviewedSha(webhook)
+            .orElse(webhook.baseSha());
+
+        String toSha = webhook.headSha();
+
+        String diffContent = githubDiffService.getCompareDiff(
+            webhook.repoFullName(),
+            fromSha,
+            toSha
+        );
+
+        String reviewComment = gptReviewService.generateReview(diffContent);
+
+        reviewJobProgressService.saveReviewContent(
+            job.jobId(),
+            fromSha,
+            toSha,
+            reviewComment
+        );
+
+        return reviewComment;
     }
 }

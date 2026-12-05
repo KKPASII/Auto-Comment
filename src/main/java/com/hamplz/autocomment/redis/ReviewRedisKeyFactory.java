@@ -11,6 +11,7 @@ public class ReviewRedisKeyFactory {
     private static final String DEDUP_KEY_PREFIX = "review:dedup:delivery";
     private static final String STATUS_KEY_PREFIX = "review:status";
     private static final String CHECKPOINT_KEY_PREFIX = "review:last-reviewed-sha";
+    private static final String PROGRESS_KEY_PREFIX = "review:progress";
 
     public String deduplicationKey(String deliveryId) {
         return DEDUP_KEY_PREFIX + KEY_SEPARATOR + deliveryId;
@@ -22,6 +23,10 @@ public class ReviewRedisKeyFactory {
 
     public String jobStatusKey(String jobId) {
         return STATUS_KEY_PREFIX + KEY_SEPARATOR + jobId;
+    }
+
+    public String jobProgressKey(String jobId) {
+        return PROGRESS_KEY_PREFIX + KEY_SEPARATOR + jobId;
     }
 
     public String checkpointKey(PullRequestWebhook webhook) {
