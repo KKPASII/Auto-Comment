@@ -2,6 +2,7 @@ package com.hamplz.autocomment.webhook;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.hamplz.autocomment.job.queue.ReviewJob;
 import com.hamplz.autocomment.job.queue.ReviewJobQueueService;
 import com.hamplz.autocomment.job.deduplication.ReviewRequestDeduplicationService;
 import com.hamplz.autocomment.webhook.dto.PullRequestWebhook;
@@ -114,7 +115,9 @@ public class WebhookController {
             return ResponseEntity.ok(RESPONSE_DUPLICATED);
         }
 
-        reviewJobQueueService.enqueue(parsedWebhook);
+        ReviewJob job = ReviewJob.create(deliveryId, parsedWebhook);
+
+        reviewJobQueueService.enqueue(job);
 
         return ResponseEntity.accepted().body(RESPONSE_ACCEPTED);
     }

@@ -2,7 +2,6 @@ package com.hamplz.autocomment.job.queue;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.hamplz.autocomment.webhook.dto.PullRequestWebhook;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -17,17 +16,17 @@ public class ReviewJobPayloadMapper {
         this.objectMapper = objectMapper;
     }
 
-    public String serialize(PullRequestWebhook webhook) {
+    public String serialize(ReviewJob job) {
         try {
-            return objectMapper.writeValueAsString(webhook);
+            return objectMapper.writeValueAsString(job);
         } catch (JsonProcessingException e) {
             throw new IllegalStateException(SERIALIZE_ERROR_MESSAGE, e);
         }
     }
 
-    public PullRequestWebhook deserialize(String payload) {
+    public ReviewJob deserialize(String payload) {
         try {
-            return objectMapper.readValue(payload, PullRequestWebhook.class);
+            return objectMapper.readValue(payload, ReviewJob.class);
         } catch (JsonProcessingException e) {
             throw new IllegalStateException(DESERIALIZE_ERROR_MESSAGE, e);
         }

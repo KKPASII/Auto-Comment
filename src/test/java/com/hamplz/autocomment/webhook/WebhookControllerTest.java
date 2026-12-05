@@ -4,6 +4,7 @@ import com.hamplz.autocomment.config.GithubProperties;
 import com.hamplz.autocomment.job.queue.ReviewJobQueueService;
 import com.hamplz.autocomment.review.PullRequestReviewService;
 import com.hamplz.autocomment.job.deduplication.ReviewRequestDeduplicationService;
+import com.hamplz.autocomment.webhook.dto.PullRequestWebhook;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -108,12 +109,25 @@ class WebhookControllerTest {
             .andExpect(status().isAccepted())
             .andExpect(content().string("Accepted"));
 
-        verify(reviewJobQueueService).enqueue(argThat(webhook ->
-            webhook.prNumber() == 21
+        verify(reviewJobQueueService).enqueue(argThat(job -> {
+            if (job == null || job.webhook() == null) {
+                return false;
+            }
+
+            PullRequestWebhook webhook = job.webhook();
+
+            return job.jobId() != null
+                && !job.jobId().isBlank()
+                && DELIVERY_ID.equals(job.deliveryId())
+                && job.attempt() == 0
+                && job.createdAt() != null
+                && webhook.prNumber() == 21
                 && REPOSITORY.equals(webhook.repoFullName())
                 && "abc123".equals(webhook.headSha())
                 && "base123".equals(webhook.baseSha())
-                && REVIEW_TRIGGER_LABEL.equals(webhook.changedLabel())
+                && REVIEW_TRIGGER_LABEL.equals(webhook.changedLabel());
+            }
+
         ));
 
         verify(reviewRequestDeduplicationService).tryStart(DELIVERY_ID);

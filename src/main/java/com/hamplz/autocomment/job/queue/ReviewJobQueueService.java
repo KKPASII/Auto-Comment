@@ -1,7 +1,6 @@
 package com.hamplz.autocomment.job.queue;
 
 import com.hamplz.autocomment.config.ReviewQueueProperties;
-import com.hamplz.autocomment.webhook.dto.PullRequestWebhook;
 import org.springframework.data.redis.connection.RedisListCommands;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
@@ -27,9 +26,9 @@ public class ReviewJobQueueService {
         this.reviewJobPayloadMapper = reviewJobPayloadMapper;
     }
 
-    public void enqueue(PullRequestWebhook webhook) {
+    public void enqueue(ReviewJob job) {
         String key = queueKey();
-        String payload = reviewJobPayloadMapper.serialize(webhook);
+        String payload = reviewJobPayloadMapper.serialize(job);
 
         redisTemplate.opsForList().leftPush(key, payload);
     }
@@ -47,11 +46,11 @@ public class ReviewJobQueueService {
             return Optional.empty();
         }
 
-        PullRequestWebhook webhook = reviewJobPayloadMapper.deserialize(payload);
+        ReviewJob job = reviewJobPayloadMapper.deserialize(payload);
 
-        QueuedReviewJob job = new QueuedReviewJob(webhook, payload);
+        QueuedReviewJob queuedJob = new QueuedReviewJob(job, payload);
 
-        return Optional.of(job);
+        return Optional.of(queuedJob);
     }
 
     public void complete(QueuedReviewJob job) {
