@@ -41,6 +41,15 @@ public class ReviewJobWorker {
         ready = true;
     }
 
+    @Scheduled(initialDelay = 60_000, fixedRate = 60_000)
+    public void requeueDeadLetterJobs() {
+        if (!ready) {
+            return;
+        }
+
+        reviewJobQueueService.requeueDeadLetterJob();
+    }
+
     @Scheduled(fixedDelayString = ReviewQueueProperties.POLL_DELAY_PLACEHOLDER)
     public void poll() {
 

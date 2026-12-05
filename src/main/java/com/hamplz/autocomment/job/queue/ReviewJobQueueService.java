@@ -90,6 +90,17 @@ public class ReviewJobQueueService {
         }
     }
 
+    public boolean requeueDeadLetterJob() {
+        String payload = redisTemplate.opsForList().move(
+            deadLetterKey(),
+            RedisListCommands.Direction.RIGHT,
+            queueKey(),
+            RedisListCommands.Direction.RIGHT
+        );
+
+        return payload != null;
+    }
+
     private String queueKey() {
         return reviewQueueProperties.key();
     }
